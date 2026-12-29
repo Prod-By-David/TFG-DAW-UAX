@@ -1,1 +1,46 @@
+name: CI
 
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  pruebas-unitarias:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Reglas de ITV, consumo y gamificación
+        working-directory: backend
+        run: |
+          python -m tests.test_itv
+          python -m tests.test_consumo
+          python -m tests.test_gamificacion
+          python -m tests.test_mantenimiento
+          python -m tests.test_estadisticas
+
+  integracion:
+    needs: pruebas-unitarias
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configuración de prueba
+        run: cp .env.example .env
+      - name: Construir y levantar MySQL, API y Nginx
+        run: docker compose -f docker-compose.prod.yml up -d --build
+      - name: Esperar a que la API responda
+        run: |
+          for intento in $(seq 1 60); do
+            curl -fs http://localhost:8080/api/health && exit 0
+            sleep 3
+          done
+          exit 1
+      - name: Prueba de integración
+        working-directory: backend
+        run: python3 -m tests.integracion http://localhost:8080
+      - name: Mostrar logs si algo falla
+        if: failure()
+        run: docker compose -f docker-compose.prod.yml logs
