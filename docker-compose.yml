@@ -1,0 +1,70 @@
+# SafeTrip - entorno de desarrollo
+# Arranque: docker compose up --build
+
+services:
+  db:
+    image: mysql:8.4
+    container_name: safetrip_db
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${DB_NAME}
+      MYSQL_USER: ${DB_USER}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "3306:3306"
+    volumes:
+      # Los datos de MySQL se guardan en un volumen para que no se pierdan
+      - db_data:/var/lib/mysql
+      # Los .sql de esta carpeta se ejecutan SOLO la primera vez que se crea el volumen
+      - ./database:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # Se usa 127.0.0.1 (TCP) para que no dé "healthy" mientras MySQL
+      # todavía está ejecutando los scripts de inicio
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    build: ./backend
+    container_name: safetrip_backend
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+    ports:
+      - "8000:8000"
+    volumes:
+      # Así los cambios en el código se ven sin reconstruir la imagen
+      - ./backend/app:/code/app
+    depends_on:
+      db:
+        condition: service_healthy
+
+
+  frontend:
+    image: node:22-alpine
+    container_name: safetrip_frontend
+    working_dir: /app
+    # La primera vez tarda un poco porque instala las dependencias
+    command: sh -c "npm install && npm run dev"
+    environment:
+      # Dentro de la red de Docker el backend se llama "backend"
+      VITE_API_TARGET: http://backend:8000
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      # Las dependencias viven en un volumen aparte para no mezclarlas con las de tu PC
+      - frontend_node_modules:/app/node_modules
+    depends_on:
+      - backend
+
+volumes:
+  db_data:
+  frontend_node_modules:

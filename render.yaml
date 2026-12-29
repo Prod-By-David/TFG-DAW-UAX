@@ -1,0 +1,68 @@
+# Infraestructura de SafeTrip en Render (Blueprint).
+# Guía paso a paso en docs/despliegue.md
+services:
+  # ---------- Base de datos (de pago: los servicios privados no tienen plan gratuito)
+  - type: pserv
+    name: safetrip-db
+    runtime: docker
+    plan: starter
+    region: frankfurt
+    dockerfilePath: ./database/Dockerfile
+    dockerContext: ./database
+    autoDeployTrigger: "off" # que no se reinicie la base de datos en cada push
+    disk:
+      name: mysql-data
+      mountPath: /var/lib/mysql
+      sizeGB: 1
+    envVars:
+      - key: MYSQL_DATABASE
+        value: safetrip
+      - key: MYSQL_USER
+        value: safetrip_user
+      - key: MYSQL_PASSWORD
+        generateValue: true
+      - key: MYSQL_ROOT_PASSWORD
+        generateValue: true
+
+  # ---------- API (FastAPI)
+  - type: web
+    name: safetrip-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/health
+    autoDeployTrigger: checksPass # solo despliega si GitHub Actions pasa
+    envVars:
+      - key: DB_HOST
+        fromService:
+          type: pserv
+          name: safetrip-db
+          property: host
+      - key: DB_PORT
+        value: "3306"
+      - key: DB_NAME
+        value: safetrip
+      - key: DB_USER
+        value: safetrip_user
+      - key: DB_PASSWORD
+        fromService:
+          type: pserv
+          name: safetrip-db
+          envVarKey: MYSQL_PASSWORD
+      - key: JWT_SECRET
+        generateValue: true
+
+  # ---------- Web (Nginx + Vue)
+  - type: web
+    name: safetrip-web
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./frontend/Dockerfile
+    dockerContext: ./frontend
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: BACKEND_URL # URL pública de safetrip-api, sin barra final
+        sync: false

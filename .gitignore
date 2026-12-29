@@ -1,0 +1,16 @@
+# Secretos
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Node (frontend)
+node_modules/
+dist/
+
+# Editor / sistema
+.vscode/
+.idea/
+.DS_Store
