@@ -11,7 +11,8 @@ from sqlalchemy import text
 
 from app.database import engine
 from app.routers.vehiculos import obtener_vehiculo
-from app.schemas import InspeccionCrear, InspeccionDetalle, InspeccionResumen, PuntoWizard
+from app.schemas import (ImpactoSalida, InspeccionCrear, InspeccionDetalle, InspeccionResumen,
+                         PresionesEntrada, PuntoWizard)
 from app.seguridad import usuario_actual
 from app.servicios.consumo import calcular_impacto
 from app.servicios.gamificacion_db import procesar_inspeccion
@@ -240,3 +241,20 @@ def ver_inspeccion(vehiculo_id: int, inspeccion_id: int, usuario: dict = Depends
         vehiculo = obtener_vehiculo(conexion, vehiculo_id, usuario["id"])
         params = cargar_parametros(conexion)
         return _armar_detalle(conexion, vehiculo, inspeccion_id, params)
+
+
+@router.post("/{vehiculo_id}/estimacion", response_model=ImpactoSalida)
+def estimar(vehiculo_id: int, datos: PresionesEntrada, usuario: dict = Depends(usuario_actual)):
+    """Calcula el impacto mientras el usuario escribe las presiones. No guarda nada."""
+    with engine.connect() as conexion:
+        vehiculo = obtener_vehiculo(conexion, vehiculo_id, usuario["id"])
+        params = cargar_parametros(conexion)
+    presiones = []
+    for eje, medidas in (("delantero", datos.delanteras), ("trasero", datos.traseras)):
+        recomendada = _presion_recomendada(vehiculo, eje)
+        if recomendada is not None:
+            presiones += [(recomendada, m) for m in medidas if 0 <= m <= 5]
+    consumo = vehiculo["consumo_medio_l100"]
+    return calcular_impacto(vehiculo["tipo"], vehiculo["combustible"],
+                            float(consumo) if consumo is not None else None,
+                            vehiculo["km_anuales"], presiones, params)

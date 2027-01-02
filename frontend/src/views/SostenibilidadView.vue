@@ -50,7 +50,7 @@
           </thead>
           <tbody>
             <tr v-for="(punto, indice) in ultimos(v.evolucion)" :key="indice">
-              <td>{{ formatearFecha(punto.fecha) }}</td>
+              <td>{{ formatearFechaCorta(punto.fecha) }}</td>
               <td>{{ formatearNumero(punto.extra_consumo_pct) }} %</td>
               <td class="celda-barra" aria-hidden="true">
                 <div class="barra-valor" :style="{ width: ancho(punto, v.evolucion) }"></div>
@@ -66,7 +66,7 @@
 
 <script>
 import { api } from '../api'
-import { formatearFecha, formatearNumero } from '../formato'
+import { formatearFechaCorta, formatearNumero } from '../formato'
 
 const FUENTES = {
   F1: 'fueleconomy.gov (DOE/EPA, EE. UU.)',
@@ -96,7 +96,7 @@ export default {
     }
   },
   methods: {
-    formatearFecha,
+    formatearFechaCorta,
     formatearNumero,
     ultimos(evolucion) {
       return evolucion.slice(-6)

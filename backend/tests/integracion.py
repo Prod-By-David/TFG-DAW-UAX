@@ -92,7 +92,7 @@ def main():
     ruta_coche = f"/api/vehiculos/{datos['id']}"
 
     codigo, datos = peticion("GET", "/api/tipos-mantenimiento")
-    comprobar("Catálogo de mantenimientos", codigo == 200 and len(datos) == 4, datos)
+    comprobar("Catálogo de mantenimientos", codigo == 200 and len(datos) == 5, datos)
     codigo, itv = peticion("POST", ruta_coche + "/mantenimientos",
                            {"tipo_codigo": "ITV", "fecha": "2025-06-20", "km": 85000,
                             "coste": 45.5, "notas": None}, token)
@@ -124,10 +124,12 @@ def main():
 
     # ---------------- chequeo, consumo y puntos
     codigo, puntos = peticion("GET", ruta_coche + "/wizard", token=token)
-    comprobar("El wizard de coche tiene 19 puntos", codigo == 200 and len(puntos) == 19, puntos)
+    comprobar("El wizard de coche tiene 18 puntos", codigo == 200 and len(puntos) == 18, puntos)
     comprobar("Las tildes llegan bien desde la base de datos",
               puntos[0]["nombre"] == "Presión neumático delantero izquierdo", puntos[0]["nombre"])
 
+    codigo, datos = peticion("POST", ruta_coche + "/estimacion", {"delanteras": [1.8, 1.8], "traseras": [1.8, 1.8]}, token)
+    comprobar("Estimación en vivo", codigo == 200 and datos["extra_consumo_pct"] == 1.16, datos)
     chequeo = {"km": 90100, "notas": None, "resultados": respuestas_wizard(puntos, presion=1.8)}
     codigo, datos = peticion("POST", ruta_coche + "/inspecciones", chequeo, token)
     comprobar("Guardar chequeo", codigo == 201 and datos["resultado_global"] == "atencion", datos)
@@ -162,7 +164,7 @@ def main():
               codigo == 201 and [x["codigo"] for x in datos["logros_nuevos"]] == ["GARAJE_DOBLE"], datos)
     ruta_moto = f"/api/vehiculos/{datos['id']}"
     codigo, puntos_moto = peticion("GET", ruta_moto + "/wizard", token=token)
-    comprobar("El wizard de moto tiene 13 puntos", len(puntos_moto) == 13, puntos_moto)
+    comprobar("El wizard de moto tiene 15 puntos", len(puntos_moto) == 15, puntos_moto)
     codigo, datos = peticion("POST", ruta_moto + "/inspecciones",
                              {"km": 1000, "notas": None, "resultados": respuestas_wizard(puntos_moto)}, token)
     comprobar("Chequeo de moto: sin cálculo de CO2, 20 puntos y Presión perfecta",

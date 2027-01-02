@@ -45,6 +45,7 @@
       <ul class="lista-vehiculos">
         <li v-for="v in vehiculos" :key="v.id" class="tarjeta vehiculo">
           <h2><router-link :to="`/vehiculos/${v.id}`">{{ v.alias }}</router-link></h2>
+          <p class="etiqueta" :class="estadoViaje(v).clase">{{ estadoViaje(v).texto }}</p>
           <p class="suave">{{ v.marca }} {{ v.modelo }}, {{ v.tipo }} de {{ nombreCombustible(v.combustible) }}</p>
           <p>{{ formatearNumero(v.km_actuales) }} km</p>
           <p class="estado-itv" :class="'itv-' + v.itv.estado">{{ textoItv(v.itv) }}</p>
@@ -105,6 +106,13 @@ export default {
       } finally {
         this.cargando = false
       }
+    },
+    // Semáforo según los avisos pendientes (ITV y mantenimientos)
+    estadoViaje(v) {
+      const mios = this.avisos.filter((a) => a.vehiculo_id === v.id)
+      if (mios.some((a) => a.estado === 'vencido')) return { clase: 'banda-fallo', texto: 'Revisar antes de salir' }
+      if (mios.length) return { clase: 'banda-atencion', texto: 'Algo pendiente pronto' }
+      return { clase: 'banda-ok', texto: 'Sin avisos' }
     },
     async borrar(vehiculo) {
       const mensaje = `¿Eliminar "${vehiculo.alias}"? Se borrarán también sus chequeos, mantenimientos y los puntos que te dieron.`

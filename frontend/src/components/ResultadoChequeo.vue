@@ -10,7 +10,7 @@
         <li v-for="r in incidencias" :key="r.punto_id">
           <strong>{{ r.nombre }}</strong>: {{ textoEstado(r.estado) }}
           <span v-if="r.presion_bar !== null">
-            ({{ r.presion_bar }} bar, recomendada {{ r.presion_recomendada_bar }} bar)
+            ({{ formatearNumero(r.presion_bar) }} bar, recomendada {{ formatearNumero(r.presion_recomendada_bar) }} bar)
           </span>
         </li>
       </ul>

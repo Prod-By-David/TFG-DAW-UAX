@@ -36,7 +36,7 @@
                 :disabled="punto.presion_recomendada_bar === null"
               />
               <small v-if="punto.presion_recomendada_bar !== null" class="ayuda">
-                Recomendada: {{ punto.presion_recomendada_bar }} bar. {{ punto.descripcion }}
+                Recomendada: {{ formatearNumero(punto.presion_recomendada_bar) }} bar. {{ punto.descripcion }}
               </small>
               <small v-else class="ayuda">
                 Para medirla,
@@ -83,6 +83,11 @@
           </div>
         </template>
 
+        <div v-if="categorias[paso] === 'neumaticos' && estimacion && estimacion.aplica" class="en-vivo" aria-live="polite">
+          <strong>+{{ formatearNumero(estimacion.extra_consumo_pct) }} % de consumo</strong>
+          <span v-if="estimacion.co2_extra_kg_anuales !== null">{{ formatearNumero(estimacion.co2_extra_kg_anuales) }} kg de CO₂ más al año</span>
+        </div>
+
         <p v-if="error" class="alerta-error" role="alert">{{ error }}</p>
 
         <div class="acciones">
@@ -98,7 +103,7 @@
 
 <script>
 import { api } from '../api'
-import { NOMBRES_CATEGORIA, textoEstado } from '../formato'
+import { NOMBRES_CATEGORIA, formatearNumero, textoEstado } from '../formato'
 import ResultadoChequeo from '../components/ResultadoChequeo.vue'
 
 export default {
@@ -114,12 +119,31 @@ export default {
       km: '',
       notas: '',
       resultado: null,
+      estimacion: null,
+      temporizador: null,
       cargando: true,
       guardando: false,
       error: ''
     }
   },
+  watch: {
+    // Espera 400 ms sin teclear antes de pedir la estimación
+    presiones() {
+      clearTimeout(this.temporizador)
+      this.temporizador = setTimeout(this.estimar, 400)
+    }
+  },
   computed: {
+    presiones() {
+      const lista = { delanteras: [], traseras: [] }
+      for (const p of this.puntos) {
+        const valor = this.respuestas[p.id].presion
+        if (p.tipo_respuesta === 'presion' && valor !== '') {
+          lista[p.eje === 'delantero' ? 'delanteras' : 'traseras'].push(Number(valor))
+        }
+      }
+      return lista
+    },
     // Una pantalla por categoría (en el orden de la base de datos) y una final con los km
     categorias() {
       return [...new Set(this.puntos.map((p) => p.categoria))]
@@ -180,6 +204,7 @@ export default {
     }
   },
   methods: {
+    formatearNumero,
     textoEstado,
     // Al cambiar de paso llevamos el foco al título (ayuda a lectores de pantalla y teclado)
     enfocarTitulo() {
@@ -198,6 +223,17 @@ export default {
       this.error = ''
       this.paso--
       this.enfocarTitulo()
+    },
+    async estimar() {
+      if (!this.presiones.delanteras.length && !this.presiones.traseras.length) {
+        this.estimacion = null
+        return
+      }
+      try {
+        this.estimacion = await api(`/vehiculos/${this.vehiculo.id}/estimacion`, { method: 'POST', cuerpo: this.presiones })
+      } catch (e) {
+        this.estimacion = null
+      }
     },
     async guardar() {
       if (this.resultadosParaEnviar.length === 0) {

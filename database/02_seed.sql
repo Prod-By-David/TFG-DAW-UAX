@@ -42,14 +42,13 @@ VALUES
   ('luces', 'Intermitentes', NULL, 'ambos', 'estado', NULL, 16),
   ('luces', 'Luz de marcha atrás', NULL, 'coche', 'estado', NULL, 17),
 
-  -- Kit de seguridad / arrastre
-  ('kit', 'Triángulos de emergencia', NULL, 'coche', 'estado', NULL, 18),
-  ('kit', 'Chaleco reflectante', NULL, 'ambos', 'estado', NULL, 19),
-  ('kit', 'Rueda de repuesto o kit antipinchazos', NULL, 'coche', 'estado', NULL, 20),
-  ('kit', 'Cable de arrastre', NULL, 'coche', 'estado', NULL, 21),
-
-  -- Otros (solo moto)
-  ('otros', 'Cadena de transmisión', 'Tensión y engrase.', 'moto', 'estado', NULL, 22);
+  -- Kit de arrastre (moto) y seguridad
+  ('arrastre', 'Tensión de la cadena', NULL, 'moto', 'estado', NULL, 18),
+  ('arrastre', 'Limpieza y engrase de la cadena', NULL, 'moto', 'estado', NULL, 19),
+  ('arrastre', 'Desgaste de piñón y corona', NULL, 'moto', 'estado', NULL, 20),
+  ('seguridad', 'Triángulos de emergencia', NULL, 'coche', 'estado', NULL, 21),
+  ('seguridad', 'Chaleco reflectante', NULL, 'ambos', 'estado', NULL, 22),
+  ('seguridad', 'Rueda de repuesto o kit antipinchazos', NULL, 'coche', 'estado', NULL, 23);
 
 -- ---------------------------------------------------------------------
 -- TIPOS DE MANTENIMIENTO
@@ -65,6 +64,8 @@ VALUES
    'PENDIENTE: manual del fabricante + entrevista a mecánico.'),
   ('FILTRO_AIRE', 'Filtro de aire', 'ambos', NULL, NULL,
    'PENDIENTE: manual del fabricante + entrevista a mecánico. Nota: en motores de inyección no mejora el consumo, solo el rendimiento (ver docs/fuentes.md, F3).'),
+  ('KIT_ARRASTRE', 'Kit de arrastre (cadena, piñón y corona)', 'moto', NULL, NULL,
+   'PENDIENTE: manual del fabricante + entrevista a mecánico.'),
   ('PASTILLAS', 'Pastillas de freno', 'ambos', NULL, NULL,
    'PENDIENTE: manual del fabricante + entrevista a mecánico.');
 

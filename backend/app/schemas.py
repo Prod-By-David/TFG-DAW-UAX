@@ -130,7 +130,7 @@ class MantenimientoSalida(BaseModel):
 # ---------------------------------------------------------------- Inspecciones
 class PuntoWizard(BaseModel):
     id: int
-    categoria: Literal["neumaticos", "liquidos", "frenos", "luces", "kit", "otros"]
+    categoria: Literal["neumaticos", "liquidos", "frenos", "luces", "arrastre", "seguridad"]
     nombre: str
     descripcion: str | None
     tipo_respuesta: Literal["estado", "presion"]
@@ -279,3 +279,8 @@ class Estadisticas(BaseModel):
     total_co2_extra_anual_kg: float
     vehiculos: list[VehiculoSostenibilidad]
     recomendaciones: list[Recomendacion]
+
+
+class PresionesEntrada(BaseModel):
+    delanteras: list[float] = []
+    traseras: list[float] = []

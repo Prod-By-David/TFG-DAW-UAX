@@ -66,7 +66,7 @@ CREATE TABLE IF NOT EXISTS vehiculos (
 -- ---------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS puntos_inspeccion (
   id             INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  categoria      ENUM('neumaticos','liquidos','frenos','luces','kit','otros') NOT NULL,
+  categoria      ENUM('neumaticos','liquidos','frenos','luces','arrastre','seguridad') NOT NULL,
   nombre         VARCHAR(100) NOT NULL,
   descripcion    VARCHAR(255) NULL,
   aplica_a       ENUM('coche','moto','ambos') NOT NULL DEFAULT 'ambos',

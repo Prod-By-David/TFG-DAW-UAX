@@ -5,8 +5,8 @@ export const NOMBRES_CATEGORIA = {
   liquidos: 'Líquidos',
   frenos: 'Frenos',
   luces: 'Luces',
-  kit: 'Kit de seguridad',
-  otros: 'Otros'
+  arrastre: 'Kit de arrastre',
+  seguridad: 'Seguridad'
 }
 
 const NOMBRES_ESTADO = { ok: 'Correcto', atencion: 'Atención', fallo: 'Fallo' }
@@ -29,6 +29,15 @@ export function formatearFecha(iso) {
     day: 'numeric',
     month: 'long',
     year: 'numeric'
+  })
+}
+
+// Formato corto para tablas estrechas: "24 nov 26"
+export function formatearFechaCorta(iso) {
+  return new Date(iso.slice(0, 10) + 'T00:00:00').toLocaleDateString('es-ES', {
+    day: 'numeric',
+    month: 'short',
+    year: '2-digit'
   })
 }
 
